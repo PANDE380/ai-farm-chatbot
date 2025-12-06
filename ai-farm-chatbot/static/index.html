@@ -1,0 +1,309 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>AI Farming Chatbot</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+  <style>
+    body{ 
+      margin:0; 
+      font-family:Arial; 
+      background:#f1f3f9; 
+      color:black;
+      transition: 0.3s;
+    }
+
+    #header{ 
+      background:#0b74de; 
+      color:white; 
+      padding:12px; 
+      text-align:center; 
+      display:flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #chatBox{ 
+      max-width:900px; 
+      margin:20px auto; 
+      background:white; 
+      padding:16px; 
+      border-radius:10px; 
+    }
+
+    #messages{ 
+      height:420px; 
+      overflow:auto; 
+      border:1px solid #ddd; 
+      padding:10px; 
+    }
+
+    /* ✅ CHAT EFFECTS */
+    .msg{ 
+      margin:10px 0; 
+      padding:10px; 
+      border-radius:8px; 
+      max-width:80%; 
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {opacity: 0; transform: translateY(15px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+
+    .bot{ background:#fff7d9; }
+    .user{ background:#d9f2ff; margin-left:auto; }
+
+    .typing {
+      font-style: italic;
+      color: gray;
+    }
+
+    #inputRow{ display:flex; margin-top:10px; gap:6px; }
+
+    input{ flex:1; padding:10px; }
+
+    button{ 
+      padding:10px 14px; 
+      background:#0b74de; 
+      color:white; 
+      border:none; 
+      cursor:pointer; 
+      border-radius:6px;
+    }
+
+    /* 🌙 DARK THEME */
+    body.dark{
+      background:#020617;
+      color:white;
+    }
+
+    body.dark #chatBox{ background:#020617; }
+
+    body.dark #messages{ border:1px solid #334155; }
+
+    body.dark .bot{
+      background:#3b2f00;
+      color:#fde68a;
+    }
+
+    body.dark .user{
+      background:#083344;
+      color:white;
+    }
+
+    body.dark input{
+      background:#020617;
+      color:white;
+      border:1px solid gray;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="header">
+    <h2>AI Farming Chatbot</h2>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <select id="langSelect" onchange="changeLanguage()" style="padding:8px; border-radius:6px; border:none; background:white; color:black; cursor:pointer;">
+        <option value="english">🇬🇧 English</option>
+        <option value="swahili">🇹🇿 Swahili</option>
+        <option value="luganda">🇺🇬 Luganda</option>
+      </select>
+      <button id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+    </div>
+  </div>
+
+  <div id="chatBox">
+
+    <div id="messages">
+      <div class="msg bot">
+        <strong id="welcomeTitle">Welcome!</strong><br>
+        <span id="welcomeMsg">Ask about crops, livestock, pests, or fertilizers.</span>
+        <div style="font-size:12px;color:gray;">
+          <script>document.write(new Date().toLocaleString())</script>
+        </div>
+      </div>
+    </div>
+
+    <div id="inputRow">
+      <input id="q" placeholder="Type your question..." spellcheck="false">
+      <button id="send">Send</button>
+      <button id="exportBtn" onclick="exportChat()" title="Export as PDF">📥 Export PDF</button>
+      <button id="clearBtn" onclick="clearChat()" title="Clear chat">🗑️ Clear</button>
+    </div>
+
+  </div>
+
+<script>
+  // Language labels
+  const langLabels = {
+    english: {
+      welcome: "Welcome!",
+      welcomeMsg: "Ask about crops, livestock, pests, or fertilizers.",
+      placeholder: "Type your question...",
+      send: "Send",
+      export: "📥 Export PDF",
+      clear: "🗑️ Clear"
+    },
+    swahili: {
+      welcome: "Karibu!",
+      welcomeMsg: "Uliza kuhusu mimea, mifugo, wadudu, au mbolea.",
+      placeholder: "Andika swali lako...",
+      send: "Tuma",
+      export: "📥 Kabisa PDF",
+      clear: "🗑️ Futa"
+    },
+    luganda: {
+      welcome: "Kaakase!",
+      welcomeMsg: "Buuza ku lumbe, ente, kwata, oba emboozi.",
+      placeholder: "Wandiika okukubaza...",
+      send: "Tuma",
+      export: "📥 Kabisa PDF",
+      clear: "🗑️ Sikirize"
+    }
+  };
+
+  let currentLanguage = localStorage.getItem("language") || "english";
+
+  function changeLanguage() {
+    const langSelect = document.getElementById('langSelect');
+    currentLanguage = langSelect.value;
+    localStorage.setItem("language", currentLanguage);
+    updateLanguageUI();
+  }
+
+  function updateLanguageUI() {
+    const lang = currentLanguage;
+    document.getElementById('welcomeTitle').textContent = langLabels[lang].welcome;
+    document.getElementById('welcomeMsg').textContent = langLabels[lang].welcomeMsg;
+    document.getElementById('q').placeholder = langLabels[lang].placeholder;
+    document.getElementById('send').textContent = langLabels[lang].send;
+    document.getElementById('exportBtn').textContent = langLabels[lang].export;
+    document.getElementById('clearBtn').textContent = langLabels[lang].clear;
+    document.getElementById('langSelect').value = lang;
+  }
+
+  const messages = document.getElementById('messages');
+  const q = document.getElementById('q');
+  const send = document.getElementById('send');
+
+  function addMessage(text, who){
+    const div = document.createElement('div');
+    div.className = 'msg ' + who;
+    div.innerHTML = text + "<br><small>" + new Date().toLocaleString() + "</small>";
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function showTyping(){
+    const div = document.createElement('div');
+    div.className = 'msg bot typing';
+    div.id = 'typing';
+    div.innerHTML = "Bot is typing...";
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function removeTyping(){
+    const t = document.getElementById('typing');
+    if(t) t.remove();
+  }
+
+  async function askServer(text){
+    addMessage(text, 'user');
+    showTyping();
+
+    try{
+      const res = await fetch('/ask', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({question:text})
+      });
+      const data = await res.json();
+
+      setTimeout(() => {
+        removeTyping();
+        addMessage(data.answer || 'No reply', 'bot');
+      }, 600);
+
+    }catch(err){
+      removeTyping();
+      addMessage('Server error: ' + err.message, 'bot');
+    }
+  }
+
+  send.onclick = () => {
+    const text = q.value.trim();
+    if(!text) return;
+    askServer(text);
+    q.value = '';
+  };
+
+  q.addEventListener('keydown', e => {
+    if(e.key === 'Enter') send.click();
+  });
+
+  /* ✅ THEME SWITCH */
+  function toggleTheme() {
+    document.body.classList.toggle("dark");
+    let btn = document.getElementById("themeBtn");
+
+    if (document.body.classList.contains("dark")) {
+      btn.innerHTML = "🌞 Light";
+      localStorage.setItem("theme", "dark");
+    } else {
+      btn.innerHTML = "🌙 Dark";
+      localStorage.setItem("theme", "light");
+    }
+  }
+
+  /* ✅ KEEP THEME AFTER REFRESH */
+  window.onload = function () {
+    let theme = localStorage.getItem("theme");
+    if (theme === "dark") {
+      document.body.classList.add("dark");
+      document.getElementById("themeBtn").innerHTML = "🌞 Light";
+    }
+    updateLanguageUI();
+  };
+
+  /* ✅ EXPORT CHAT AS TEXT */
+  function exportChat() {
+    const msgs = document.querySelectorAll('.msg');
+    let text = "AI Farming Chatbot Export\n" + "=".repeat(40) + "\n\n";
+    
+    msgs.forEach(msg => {
+      const isBot = msg.classList.contains('bot');
+      const sender = isBot ? "🤖 Bot" : "👤 You";
+      const content = msg.textContent.replace(/\d{1,2}\/\d{1,2}\/\d{4}.*/, '').trim();
+      text += sender + ": " + content + "\n\n";
+    });
+    
+    const element = document.createElement('a');
+    element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(text));
+    element.setAttribute('download', 'chatbot_export.txt');
+    element.style.display = 'none';
+    document.body.appendChild(element);
+    element.click();
+    document.body.removeChild(element);
+  }
+
+  /* ✅ CLEAR CHAT */
+  function clearChat() {
+    if (confirm(currentLanguage === 'english' ? 'Clear all messages?' : 'Sikiriza obubaka bonna?')) {
+      messages.innerHTML = '';
+      addMessage(langLabels[currentLanguage].welcomeMsg, 'bot');
+    }
+  }
+
+  /* ✅ REGISTER SERVICE WORKER */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/static/service-worker.js');
+  }
+</script>
+
+</body>
+</html>
